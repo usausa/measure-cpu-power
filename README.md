@@ -12,12 +12,14 @@ dotnet tool update DeviceTool.CpuPower -g
 
 Run as Administrator.
 
+The temperature and power of the CPU are 0 or not available when [PawnIO](https://pawnio.eu/) is not installed.
+
 ```
 PS D:\> cpupower
 AMD Ryzen 9 5900X
-Avg: 61.22
 Min: 56.49
 Max: 72.67
+Avg: 61.22
 ```
 
 # CPU power consumption in idle

@@ -16,7 +16,7 @@ public sealed class RootCommandHandler : ICommandHandler
     [Option<int>("--loop", "-l", Description = "Loop count", DefaultValue = 10)]
     public int Loop { get; set; }
 
-    [Option<int>("--interval", "-i", Description = "Loop count", DefaultValue = 1000)]
+    [Option<int>("--interval", "-i", Description = "Interval in milliseconds", DefaultValue = 1000)]
     public int Interval { get; set; }
 
     [Option("--progress", "-p", Description = "Show progress")]
@@ -24,6 +24,27 @@ public sealed class RootCommandHandler : ICommandHandler
 
     public async ValueTask ExecuteAsync(CommandContext context)
     {
+        if (Loop < 1)
+        {
+            await Console.Error.WriteLineAsync($"Loop must be 1 or more. loop=[{Loop}]");
+            context.ExitCode = 1;
+            return;
+        }
+
+        if (Interval < 1)
+        {
+            await Console.Error.WriteLineAsync($"Interval must be 1 or more. interval=[{Interval}]");
+            context.ExitCode = 1;
+            return;
+        }
+
+        if (!Environment.IsPrivilegedProcess)
+        {
+            await Console.Error.WriteLineAsync("Administrator privileges are required.");
+            context.ExitCode = 1;
+            return;
+        }
+
         var table = new float?[Loop];
 
         var visitor = new UpdateVisitor();
@@ -39,7 +60,8 @@ public sealed class RootCommandHandler : ICommandHandler
             var cpu = computer.Hardware.SelectMany(EnumerableHardware).FirstOrDefault(static x => x.HardwareType == HardwareType.Cpu);
             if (cpu is null)
             {
-                Console.WriteLine("CPU hardware not found.");
+                await Console.Error.WriteLineAsync("CPU hardware not found.");
+                context.ExitCode = 1;
                 return;
             }
 
@@ -47,7 +69,7 @@ public sealed class RootCommandHandler : ICommandHandler
 
             for (var i = 0; i < Loop; i++)
             {
-                await Task.Delay(Interval);
+                await Task.Delay(Interval, context.CancellationToken);
 
                 computer.Accept(visitor);
                 var sensor = EnumerableSensors(cpu)
@@ -63,7 +85,8 @@ public sealed class RootCommandHandler : ICommandHandler
 
             if (Array.TrueForAll(table, static x => x is null))
             {
-                Console.WriteLine("Package power sensor not found.");
+                await Console.Error.WriteLineAsync("Package power sensor not found.");
+                context.ExitCode = 1;
                 return;
             }
 
